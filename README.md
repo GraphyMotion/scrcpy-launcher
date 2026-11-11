@@ -2,6 +2,8 @@
 
 Une interface graphique Windows pour [scrcpy](https://github.com/Genymobile/scrcpy), l'outil qui affiche et contrôle un appareil Android (téléphone, tablette, box TV) depuis le PC.
 
+> Projet indépendant et non officiel, sans lien avec Genymobile ni avec l'équipe de scrcpy. Ce dépôt ne contient ni scrcpy ni adb : chacun les télécharge depuis leurs sources officielles.
+
 scrcpy s'utilise normalement en ligne de commande. Ce launcher évite de taper des commandes : il trouve tes appareils, les connecte en Wi-Fi, retient tes réglages pour chaque appareil, et ouvre scrcpy en un clic.
 
 ## Fonctionnalités
