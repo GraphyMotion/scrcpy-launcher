@@ -1,0 +1,14 @@
+# Liste blanche : seul le code du launcher est versionné.
+# (binaires scrcpy/adb, node_modules, sauvegardes, journal, IP connues et profils restent en local)
+/*
+!/.gitignore
+!/README.md
+!/LICENSE
+!/main.js
+!/renderer.js
+!/preload.js
+!/index.html
+!/track.js
+!/lance.bat
+!/package.json
+!/package-lock.json

@@ -1,0 +1,14 @@
+{
+  "name": "scrcpy-launcher",
+  "version": "1.0.0",
+  "description": "Lanceur Electron pour scrcpy (Android)",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win --portable"
+  },
+  "devDependencies": {
+    "electron": "^30.0.0",
+    "electron-builder": "^24.0.0"
+  }
+}
