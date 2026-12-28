@@ -15,9 +15,10 @@
         [hidden] { display: none !important; }
         body { font-family: 'Segoe UI', sans-serif; font-size: 13px; background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
         button, select, input { font: inherit; }
+        * { scrollbar-width: thin; scrollbar-color: #3d444d transparent; }
         :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
-        .header { display: flex; align-items: center; gap: 8px; padding: 10px 16px; background: var(--bg2); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+        .header { display: flex; align-items: center; gap: 8px; padding: 8px 16px; background: var(--bg2); border-bottom: 1px solid var(--border); flex-shrink: 0; }
         .app-title { font-size: 15px; font-weight: 600; }
         #app-sub { color: var(--text2); font-size: 12px; }
         .spacer { flex: 1; }
@@ -37,22 +38,27 @@
 
         .main { display: flex; flex: 1; overflow: hidden; }
         .left-panel { flex: 1; min-width: 0; display: flex; flex-direction: column; border-right: 1px solid var(--border); }
-        .right-panel { width: 340px; flex-shrink: 0; display: flex; flex-direction: column; background: var(--bg2); }
-        .section-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; flex-shrink: 0; color: var(--text2); }
+        .right-panel { width: 350px; flex-shrink: 0; display: flex; flex-direction: column; background: var(--bg2); }
+        .section-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; flex-shrink: 0; gap: 8px; color: var(--text2); }
+        #device-count { flex: 1; font-size: 12px; }
         .section-title { font-size: 13px; font-weight: 600; color: var(--text); }
 
         .device-list { flex: 1; overflow-y: auto; padding: 0 8px 8px; }
-        .device-item { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; margin-bottom: 4px; }
+        .device-item { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 8px; cursor: pointer; background: var(--bg2); border: 1px solid transparent; margin-bottom: 6px; }
         .device-item:hover { background: var(--bg3); }
         .device-item.selected { background: rgba(88,166,255,0.1); border-color: var(--accent); }
         .device-item.not-ready .device-model { color: var(--text2); }
+        .device-item .btn-go, .device-item .btn-stop { min-width: 72px; }
         .device-info { flex: 1; min-width: 0; }
         .device-model { font-weight: 600; font-size: 14px; }
         .device-model, .device-detail { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .device-detail { font-size: 12px; color: var(--text2); margin-top: 2px; }
-        .status-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; background: var(--yellow); }
+        .device-icon { position: relative; width: 28px; height: 28px; flex-shrink: 0; color: var(--text2); }
+        .device-icon svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+        .status-dot { position: absolute; right: -3px; bottom: -1px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--bg2); background: var(--yellow); box-sizing: content-box; }
         .status-dot.ready { background: var(--green); }
-        .status-dot.running { background: var(--accent); outline: 3px solid rgba(88,166,255,0.25); }
+        .status-dot.running { background: var(--accent); }
+        .running-text { color: var(--accent); }
         .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: var(--text2); text-align: center; gap: 8px; line-height: 1.6; }
         .empty-state h3 { font-size: 14px; color: var(--text); }
 
@@ -67,20 +73,20 @@
 
         .terminal-section { flex-shrink: 0; height: 130px; border-top: 1px solid var(--border); display: flex; flex-direction: column; }
         .terminal-section .section-header { padding: 6px 16px; }
-        .terminal { flex: 1; overflow-y: auto; padding: 0 16px 8px; font-family: Consolas, monospace; font-size: 12px; line-height: 1.5; color: var(--text2); user-select: text; overflow-wrap: anywhere; }
-        .line-ok { color: var(--green); }
+        .terminal { flex: 1; overflow-y: auto; padding: 0 16px 8px; font-size: 12px; line-height: 1.6; color: var(--text2); user-select: text; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+        .line-ok { color: var(--text); }
         .line-warn { color: var(--yellow); }
         .line-error { color: #ff8a83; }
 
         #panel { display: flex; flex-direction: column; min-height: 0; flex: 1; }
-        .panel-head { padding: 14px 16px 10px; }
+        .panel-head { padding: 10px 16px; }
         #panel-title { font-size: 16px; overflow-wrap: anywhere; }
         #panel-sub { color: var(--text2); font-size: 12px; margin-top: 2px; }
-        .quick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+        .quick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
         #options { flex: 1; overflow-y: auto; padding: 4px 16px 12px; border-top: 1px solid var(--border); }
         .panel-foot { padding: 12px 16px; border-top: 1px solid var(--border); display: flex; gap: 8px; }
         .panel-foot .btn { padding: 10px; }
-        #btn-launch { flex: 1; font-size: 14px; }
+        #btn-launch, #btn-launch[hidden] + #btn-stop { flex: 1; font-size: 14px; }
 
         .form-group { margin-top: 10px; }
         .form-label { font-size: 12px; color: var(--text2); margin-bottom: 4px; display: block; }
@@ -89,15 +95,26 @@
         .form-row { display: flex; gap: 8px; align-items: flex-end; }
         .form-row > .form-group { flex: 1; min-width: 0; }
         .hint { font-size: 12px; color: var(--text2); margin-top: 4px; line-height: 1.5; }
-        #audio-hint { color: var(--yellow); }
-        .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; cursor: pointer; border-bottom: 1px solid var(--border); }
-        .toggles { margin: 10px 0; }
+        .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 5px 0; cursor: pointer; border-bottom: 1px solid var(--border); }
+        #options h3 { font-size: 13px; margin-top: 14px; }
+        #options h3:first-child { margin-top: 6px; }
+        #options h3 + .form-row > .form-group { margin-top: 6px; }
+        .segments { display: flex; margin-top: 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg3); }
+        .segments label { flex: 1; position: relative; }
+        .segments input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+        .segments span { display: block; padding: 7px 4px; text-align: center; border-radius: 5px; }
+        .segments label:hover span { background: var(--border); }
+        .segments input:checked + span { background: var(--accent); color: #06121f; font-weight: 600; }
+        .segments input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+        .segments input:disabled { cursor: not-allowed; }
+        .segments input:disabled + span { opacity: 0.4; background: none; }
+        .toggles { margin: 2px 0 8px; }
         .toggle-row small { display: block; color: var(--text2); font-size: 11px; }
         .toggle-row input { appearance: none; width: 36px; height: 20px; border-radius: 20px; background: #484f58; cursor: pointer; position: relative; flex-shrink: 0; transition: background 0.15s; }
         .toggle-row input::before { content: ''; position: absolute; width: 14px; height: 14px; left: 3px; top: 3px; background: white; border-radius: 50%; transition: transform 0.15s; }
         .toggle-row input:checked { background: var(--accent); }
         .toggle-row input:checked::before { transform: translateX(16px); }
-        .saved-note { display: flex; justify-content: space-between; gap: 8px; margin-top: 12px; }
+        .saved-note { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; }
 
         dialog { margin: auto; background: var(--bg2); color: var(--text); border: 1px solid var(--border); border-radius: 10px; width: 520px; max-width: calc(100vw - 40px); max-height: 85vh; }
         dialog::backdrop { background: rgba(0,0,0,0.6); }
@@ -110,7 +127,7 @@
         #dlg-logs { width: 760px; }
         .log-content { height: 55vh; overflow-y: auto; font-family: Consolas, monospace; font-size: 12px; line-height: 1.5; background: var(--bg); padding: 10px; border-radius: 6px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text2); user-select: text; }
 
-        #toast-container { position: fixed; bottom: 20px; left: 20px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; z-index: 9999; }
+        #toast-container { position: fixed; bottom: 185px; left: 16px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; z-index: 9999; }
         .toast { max-width: 420px; padding: 10px 16px; border-radius: 8px; background: var(--bg3); color: var(--text); border: 1px solid var(--border); text-align: left; box-shadow: 0 4px 12px rgba(0,0,0,0.4); opacity: 0; transform: translateY(12px); transition: opacity 0.2s, transform 0.2s; }
         button.toast { cursor: pointer; }
         .toast.show { opacity: 1; transform: none; }
@@ -129,9 +146,6 @@
         <div><span id="app-sub">&nbsp;</span> <button class="btn-link" id="new-version" hidden></button></div>
     </div>
     <span class="spacer"></span>
-    <button class="btn" id="btn-logs">Journal</button>
-    <button class="btn" id="btn-disconnect-all">Tout déconnecter</button>
-    <button class="btn" id="btn-scan" title="Reconnecte tout de suite les appareils connus">Actualiser</button>
     <button class="btn btn-primary" id="btn-add">Ajouter un appareil</button>
 </div>
 
@@ -142,6 +156,8 @@
         <div class="section-header">
             <span class="section-title">Appareils</span>
             <span id="device-count"></span>
+            <button class="btn btn-sm" id="btn-disconnect-all" title="Coupe les connexions Wi-Fi, jusqu'à Actualiser">Tout déconnecter</button>
+            <button class="btn btn-sm" id="btn-scan" title="Reconnecte tout de suite les appareils connus">Actualiser</button>
         </div>
         <div class="device-list" id="device-list">
             <div class="empty-state"><h3>Recherche des appareils…</h3></div>
@@ -152,7 +168,8 @@
         </details>
         <div class="terminal-section">
             <div class="section-header">
-                <span class="section-title">Activité</span>
+                <span class="section-title">Activité</span><span class="spacer"></span>
+                <button class="btn-link" id="btn-logs">Journal complet</button>
                 <button class="btn-link" id="btn-clear-log">Effacer</button>
             </div>
             <div class="terminal" id="terminal" aria-live="polite"></div>
@@ -174,7 +191,16 @@
                 </div>
             </div>
 
-            <div id="options">
+            <form id="options">
+                <h3>Son</h3>
+                <div class="segments" role="radiogroup" aria-label="Son">
+                    <label><input type="radio" name="audio" value="" checked><span>PC</span></label>
+                    <label><input type="radio" name="audio" value="dup"><span>Les deux</span></label>
+                    <label><input type="radio" name="audio" value="device"><span>Appareil</span></label>
+                </div>
+                <p class="hint" id="audio-hint"></p>
+
+                <h3>Image</h3>
                 <div class="form-row">
                     <div class="form-group">
                         <label class="form-label" for="opt-maxsize">Résolution max</label>
@@ -197,16 +223,7 @@
                     </div>
                 </div>
 
-                <div class="form-group">
-                    <label class="form-label" for="opt-audio">Son</label>
-                    <select class="form-input" id="opt-audio">
-                        <option value="">Sur le PC (appareil muet)</option>
-                        <option value="dup">Sur le PC et l'appareil</option>
-                        <option value="device">Sur l'appareil seulement</option>
-                    </select>
-                    <p class="hint" id="audio-hint"></p>
-                </div>
-
+                <h3>Pendant la session</h3>
                 <div class="toggles">
                     <label class="toggle-row"><span>Plein écran</span><input type="checkbox" id="opt-fullscreen"></label>
                     <label class="toggle-row"><span>Garder l'appareil éveillé</span><input type="checkbox" id="opt-stay-awake"></label>
@@ -222,7 +239,7 @@
                             <label class="form-label" for="opt-display">Écran à afficher</label>
                             <select class="form-input" id="opt-display"></select>
                         </div>
-                        <button class="btn" id="btn-displays">Détecter</button>
+                        <button type="button" class="btn" id="btn-displays">Détecter</button>
                     </div>
                     <div class="form-group">
                         <label class="form-label" for="opt-extra">Options scrcpy supplémentaires</label>
@@ -231,8 +248,8 @@
                 </details>
 
                 <p class="hint saved-note"><span>Réglages retenus automatiquement.</span>
-                    <button class="btn-link" id="btn-reset" hidden>Réinitialiser</button></p>
-            </div>
+                    <button type="button" class="btn-link" id="btn-reset" hidden>Réinitialiser</button></p>
+            </form>
 
             <div class="panel-foot">
                 <button class="btn btn-go" id="btn-launch">Lancer</button>

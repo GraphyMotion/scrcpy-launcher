@@ -4,6 +4,8 @@
 let state    = { devices: [], known: [], sessions: [] };   // poussé par le main à chaque changement
 let selected = null;                                       // { serial, model } — conservé si l'appareil décroche
 const greeted = new Map();                                 // serial -> date de la dernière notification « connecté »
+const started  = new Map();                                // serial -> heure de début de la session en cours
+const lastOpts = new Map();                                // serial -> options du dernier lancement
 
 const $ = id => document.getElementById(id);
 const deviceOf   = serial => state.devices.find(d => d.serial === serial);
@@ -56,10 +58,12 @@ document.addEventListener('DOMContentLoaded', () => {
     // réglages retenus dès qu'on les touche : plus de bouton Sauvegarder à ne pas oublier
     $('options').addEventListener('change', e => {
         if (e.target.id === 'opt-record') return;     // jamais retenu : on enregistrerait sans le savoir
-        syncOptions();
         window.scrcpy.saveProfile(selected.model, buildProfile());
         $('btn-reset').hidden = false;
+        renderPanel();
     });
+    $('opt-record').addEventListener('change', renderPanel);
+    $('options').addEventListener('submit', e => e.preventDefault());    // Entrée dans un champ
 
     // Fenêtre « Ajouter un appareil »
     $('btn-add').addEventListener('click', () => $('dlg-add').showModal());
@@ -96,14 +100,18 @@ document.addEventListener('DOMContentLoaded', () => {
     // Événements poussés par le main
     window.scrcpy.onState(({ added, removed, ...next }) => {
         state = next;
+        for (const s of started.keys()) if (!isRunning(s)) started.delete(s);
+        for (const s of state.sessions) if (!started.has(s)) started.set(s, hhmm());
+        if (!selected) preselect();
         render();
         added.forEach(d => {
-            log(`${d.model} connecté (${d.serial})`, 'ok');
+            log(`${d.model} connecté`, 'ok', d.serial);
             // un appareil en veille se connecte et se perd en boucle : une notification suffit
-            if (Date.now() - (greeted.get(d.serial) || 0) > 10 * 60 * 1000) toast(`${d.model} connecté`, 'success');
+            // (et au démarrage, la liste qui se remplit suffit)
+            if (performance.now() > 8000 && Date.now() - (greeted.get(d.serial) || 0) > 10 * 60 * 1000) toast(`${d.model} connecté`, 'success');
             greeted.set(d.serial, Date.now());
         });
-        removed.forEach(d => log(`${d.model} déconnecté (${d.serial})`, 'warn'));
+        removed.forEach(d => log(`${d.model} déconnecté`, 'info', d.serial));
     });
     window.scrcpy.onInstallStart(name => {
         log(`Installation de ${name}…`);
@@ -134,6 +142,15 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 });
+
+const hhmm = () => new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+
+// Au démarrage : le dernier appareil utilisé, sinon le premier prêt, plutôt qu'un panneau vide
+function preselect() {
+    const ready = state.devices.filter(d => d.state === 'device');
+    const d = ready.find(d => d.model === localStorage.lastModel) || ready[0];
+    if (d) selectDevice(d);
+}
 
 // Bouton occupé pendant une action, rétabli même en cas d'erreur
 async function busy(btn, label, action) {
@@ -220,21 +237,28 @@ function render() {
     renderPanel();
 }
 
+const ICONS = {
+    tv:     '<rect x="2" y="4" width="20" height="13" rx="1.5"/><path d="M8 20.5h8M12 17v3.5"/>',
+    tablet: '<rect x="4" y="2.5" width="16" height="19" rx="2"/><path d="M11 18.5h2"/>',
+    phone:  '<rect x="6.5" y="2" width="11" height="20" rx="2"/><path d="M11 19h2"/>',
+};
+
 function rowHtml(d) {
     const ready   = d.state === 'device';
     const running = isRunning(d.serial);
     // USB ou « Débogage sans fil » (port aléatoire) : proposer le port 5555, retrouvé tout seul ensuite
     const promote = ready && (d.type === 'USB' || (d.type === 'Wi-Fi' && !d.serial.endsWith(':5555')));
     const detail  = ready
-        ? [d.type, d.release && `Android ${d.release}`, d.serial.replace(/:5555$/, '')]
+        ? [running && `En cours depuis ${started.get(d.serial)}`, d.type, d.release && `Android ${d.release}`, d.serial.replace(/:5555$/, '')]
         : [stateLabel(d.state), d.type === 'Wi-Fi' && 'cliquer pour reconnecter'];
     return `
     <div class="device-item ${selected?.serial === d.serial ? 'selected' : ''} ${ready ? '' : 'not-ready'}"
          data-serial="${escHtml(d.serial)}" tabindex="0">
-        <span class="status-dot ${running ? 'running' : ready ? 'ready' : ''}"></span>
+        <span class="device-icon"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[d.kind] || ICONS.phone}</svg>
+            <span class="status-dot ${running ? 'running' : ready ? 'ready' : ''}"></span></span>
         <div class="device-info">
             <div class="device-model">${escHtml(d.model)}</div>
-            <div class="device-detail">${escHtml(detail.filter(Boolean).join(' · '))}</div>
+            <div class="device-detail ${running ? 'running-text' : ''}">${escHtml(detail.filter(Boolean).join(' · '))}</div>
         </div>
         ${promote ? '<button class="btn btn-sm" data-action="promote" title="Se connecter sans câble, et le retrouver automatiquement ensuite">Passer en Wi-Fi</button>' : ''}
         ${running ? '<button class="btn btn-sm btn-stop" data-action="stop">Arrêter</button>'
@@ -250,9 +274,12 @@ function renderPanel() {
     $('panel').hidden       = !selected;
     if (!selected) return;
     $('panel-title').textContent = selected.model;
-    $('panel-sub').textContent   = running ? 'Session en cours' : ready ? 'Prêt' : 'Déconnecté — en attente de son retour';
+    // en session, « Relancer » n'a de sens que si un réglage a changé depuis le lancement
+    const changed = running && ($('opt-record').checked || lastOpts.get(selected.serial) !== currentOpts());
+    $('panel-sub').textContent   = running ? `Session en cours depuis ${started.get(selected.serial)}` : ready ? 'Prêt' : 'Déconnecté — en attente de son retour';
     $('btn-launch').textContent  = running ? 'Relancer avec ces réglages' : 'Lancer';
     $('btn-launch').disabled     = !ready;
+    $('btn-launch').hidden       = running && !changed;
     $('btn-stop').hidden         = !running;
     ['btn-screenshot', 'btn-install', 'btn-displays'].forEach(id => { $(id).disabled = !ready; });
     $('btn-disconnect').hidden   = !(d?.type === 'Wi-Fi');
@@ -276,6 +303,7 @@ function escHtml(s) {
 async function selectDevice({ serial, model }) {
     if (selected?.serial === serial && selected.model === model) return;    // garde les réglages en cours
     selected = { serial, model };
+    localStorage.lastModel = model;
     // Profil indexé par modèle : en Wi-Fi le serial est l'IP, il change avec le DHCP,
     // et le même téléphone aurait un profil USB et un profil Wi-Fi.
     // ponytail: deux appareils du même modèle partagent un profil ; passer à ro.serialno si ça arrive
@@ -294,7 +322,7 @@ function applyProfile(p) {
     $('opt-record').checked      = false;
     $('opt-maxsize').value = p.maxSize   || '';
     $('opt-bitrate').value = p.bitrate   || '';
-    $('opt-audio').value   = p.audio     || '';
+    $('options').elements.audio.value = p.audio || '';
     $('opt-extra').value   = p.extraArgs || '';
     setDisplays(p.display ? [{ id: p.display }] : [], p.display);
     $('advanced').open = Boolean(p.display || p.extraArgs);
@@ -308,16 +336,18 @@ function buildProfile() {
         newDisplay: $('opt-new-display').checked,
         maxSize:    $('opt-maxsize').value,
         bitrate:    $('opt-bitrate').value,
-        audio:      $('opt-audio').value,
+        audio:      $('options').elements.audio.value,
         display:    $('opt-display').value,
         extraArgs:  $('opt-extra').value,
     };
 }
 
+const currentOpts = () => buildOpts(buildProfile()).join(' ');
+
 async function resetProfile() {
     await window.scrcpy.saveProfile(selected.model, null);
     applyProfile({});
-    syncOptions();
+    renderPanel();
     $('btn-reset').hidden = true;
     toast(`Réglages par défaut pour ${selected.model}`, 'info');
 }
@@ -325,8 +355,12 @@ async function resetProfile() {
 // Désactive ce que l'appareil ou un autre réglage rend impossible, et dit pourquoi
 function syncOptions() {
     const sdk = deviceOf(selected?.serial)?.sdk || 0;      // 0 = inconnu : on ne bloque rien
-    $('opt-audio').querySelector('[value=dup]').disabled = sdk > 0 && sdk < 33;
-    $('audio-hint').textContent = !sdk || sdk >= 33 ? ''
+    const audio = $('options').elements.audio;
+    const minSdk = { '': 30, dup: 33, device: 0 };
+    audio.forEach(r => { r.disabled = sdk > 0 && sdk < minSdk[r.value]; });
+    if ([...audio].some(r => r.checked && r.disabled)) audio.value = sdk < 30 ? 'device' : '';
+    $('audio-hint').textContent = !sdk || sdk >= 33
+        ? { '': 'L\'appareil devient muet pendant la session.', dup: 'Certaines applis refusent d\'envoyer leur son au PC.', device: 'Rien ne sort sur le PC.' }[audio.value]
         : sdk < 30 ? 'Android trop ancien pour envoyer le son au PC : il reste sur l\'appareil.'
         : 'Le son sur les deux demande Android 13 ou plus.';
     $('opt-display').disabled = $('opt-new-display').checked;
@@ -357,13 +391,15 @@ async function launchScrcpy() {
     const opts   = buildOpts(buildProfile());
     const record = $('opt-record').checked;
     $('opt-record').checked = false;
-    log(`Lancement de ${model} ${opts.join(' ')}`);
+    log(`Lancement de ${model}`);
+    lastOpts.set(serial, opts.join(' '));
     const r = await busy($('btn-launch'), 'Lancement…', () => window.scrcpy.launch({ serial, model, opts, record }));
     if (r?.status === 'error') {
         log(r.message, 'error');
         toast('Erreur scrcpy : ' + r.message, 'error');
     }
-    renderPanel();                   // busy() a remis l'ancien libellé
+    lastRenderKey = null;
+    render();                        // busy() a remis l'ancien libellé, l'heure de début a pu changer
 }
 
 function stopScrcpy(serial) { return window.scrcpy.stop(serial); }
@@ -391,10 +427,15 @@ function installApk() {
 // ============================================
 // ACTIVITÉ / NOTIFICATIONS
 // ============================================
-function log(text, type = 'info') {
+// key : un appareil en veille va et vient sans arrêt, on ne garde que sa dernière ligne
+function log(text, type = 'info', key) {
     const el  = $('terminal');
     const div = document.createElement('div');
     div.className = 'line-' + type;
+    if (key) {
+        el.querySelectorAll('[data-key]').forEach(l => { if (l.dataset.key === key) l.remove(); });
+        div.dataset.key = key;
+    }
     div.textContent = `${new Date().toLocaleTimeString('fr-FR')}  ${text}`;
     el.appendChild(div);
     while (el.childElementCount > 300) el.firstElementChild.remove();

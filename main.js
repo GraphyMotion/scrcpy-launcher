@@ -25,7 +25,7 @@ const ENV = { ...process.env, PATH: `${SCRCPY_DIR};${process.env.PATH}` };
 let mainWindow    = null;
 let devices       = [];          // liste courante, tenue à jour par track-devices
 let autoReconnect = true;        // coupé par "Tout déconnecter", rétabli par Scanner / Connecter
-const INFOS       = new Map();   // serial -> { model, release, sdk } (résolu une seule fois)
+const INFOS       = new Map();   // serial -> { model, release, sdk, kind } (résolu une seule fois)
 const sessions    = new Map();   // serial -> { child, stopped, done } : scrcpy ouverts par ce launcher
 const interrupted = new Map();   // serial -> { req, until, tries } : sessions coupées par une déconnexion
 const paused      = new Set();   // adresses déconnectées à la main : pas de reconnexion auto
@@ -133,12 +133,13 @@ async function infoOf(serial) {
     if (INFOS.has(serial)) return INFOS.get(serial);
     // un seul shell pour toutes les props ; séparateur explicite car marketname est souvent vide
     const { stdout } = await adb(['-s', serial, 'shell',
-        'echo "$(getprop ro.product.marketname)|$(getprop ro.product.model)|$(getprop ro.build.version.release)|$(getprop ro.build.version.sdk)"']);
-    const [market, model, release, sdk] = stdout.split('|').map(s => s.trim());
+        'echo "$(getprop ro.product.marketname)|$(getprop ro.product.model)|$(getprop ro.build.version.release)|$(getprop ro.build.version.sdk)|$(getprop ro.build.characteristics)"']);
+    const [market, model, release, sdk, traits = ''] = stdout.split('|').map(s => s.trim());
     const name = (market || model || '').replace(/_/g, ' ');
     // pas de cache sur échec ; le nom déjà connu évite d'afficher (et d'indexer le profil par) une IP
     if (!name) return { model: knownDevices().find(k => k.addr === serial)?.model || serial };
-    INFOS.set(serial, { model: name, release, sdk: Number(sdk) || 0 });
+    const kind = /tv|mbx/.test(traits) ? 'tv' : /tablet/.test(traits) ? 'tablet' : 'phone';    // mbx = box Amlogic
+    INFOS.set(serial, { model: name, release, sdk: Number(sdk) || 0, kind });
     return INFOS.get(serial);
 }
 

@@ -11,7 +11,7 @@ scrcpy s'utilise normalement en ligne de commande. Ce launcher évite de taper d
 - **Liste des appareils en direct** : un appareil branché, débranché ou qui change d'état apparaît immédiatement, avec sa version d'Android.
 - **Lancement en un clic** depuis la liste, avec les réglages de cet appareil.
 - **Réglages retenus automatiquement** par modèle : résolution, débit vidéo, son, plein écran, écran virtuel… conservés même si l'adresse IP change.
-- **Changement de réglages en cours de session** : « Relancer avec ces réglages » rouvre scrcpy avec le nouveau son, la nouvelle résolution, etc.
+- **Changement de réglages en cours de session** : dès qu'un réglage change, « Relancer avec ces réglages » rouvre scrcpy avec le nouveau son, la nouvelle résolution, etc.
 - **Trois façons d'ajouter un appareil** : câble USB puis passage en Wi-Fi en un clic, recherche sur le réseau, ou code d'association (« Débogage sans fil » d'Android 11+, sans câble).
 - **Reconnexion automatique** des appareils connus dès qu'ils se rallument (vérification toutes les 15 s).
 - **Relance automatique** : si un appareil décroche pendant une session, scrcpy repart quand il revient dans les 3 minutes.
@@ -62,7 +62,7 @@ Cliquer sur **Lancer** dans la liste, ou sur l'appareil pour voir et changer ses
 |---|---|
 | Résolution max | Limite la taille de l'image (utile en Wi-Fi lent) |
 | Débit vidéo | Qualité de l'image ; baisser si elle saccade |
-| Son | **Sur le PC** : l'appareil devient muet (comportement normal de scrcpy).<br>**Sur le PC et l'appareil** : Android 13 ou plus ; certaines applis refusent d'envoyer leur son au PC.<br>**Sur l'appareil seulement** : rien sur le PC. |
+| Son | **PC** : l'appareil devient muet (comportement normal de scrcpy).<br>**Les deux** : Android 13 ou plus ; certaines applis refusent d'envoyer leur son au PC.<br>**Appareil** : rien sur le PC. |
 | Plein écran | Ouvre la fenêtre en plein écran |
 | Garder l'appareil éveillé | Empêche sa mise en veille pendant la session |
 | Éteindre l'écran de l'appareil | L'image continue sur le PC |
@@ -84,7 +84,7 @@ Cliquer sur **Lancer** dans la liste, ou sur l'appareil pour voir et changer ses
 | *Accepte la demande d'autorisation sur l'appareil* | Regarder l'écran de l'appareil et accepter le débogage USB |
 | *ne répond pas — appareil éteint ou ADB Wi-Fi désactivé* | Allumer l'appareil, vérifier qu'il est sur le même réseau, ou refaire le passage USB → Wi-Fi (le mode Wi-Fi d'ADB se désactive souvent au redémarrage du téléphone) |
 | L'appareil reste grisé « hors ligne » | Il est réinitialisé automatiquement ; sinon cliquer dessus |
-| La fenêtre scrcpy ne s'ouvre pas | Le message d'erreur de scrcpy s'affiche dans **Activité** et dans le **Journal** |
+| La fenêtre scrcpy ne s'ouvre pas | Le message d'erreur de scrcpy s'affiche dans **Activité** et dans le **Journal complet** |
 | *la capture d'écran a planté sur l'appareil* | Le serveur scrcpy ne fonctionne pas sur cette version d'Android : essayer une autre version de scrcpy |
 
 ## Fichiers créés par le launcher
