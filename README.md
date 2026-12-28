@@ -87,6 +87,7 @@ Cliquer sur **Lancer** dans la liste, ou sur l'appareil pour voir et changer ses
 | La fenêtre scrcpy ne s'ouvre pas | Le message d'erreur de scrcpy s'affiche dans **Activité** et dans le **Journal complet** |
 | *la capture d'écran a planté sur l'appareil* | Le serveur scrcpy ne fonctionne pas sur cette version d'Android : essayer une autre version de scrcpy |
 | *cet appareil refuse à adb l'accès à son écran* | Android d'une box mal configuré par son fabricant. Si la box est rootée, le launcher le contourne tout seul en lançant le serveur scrcpy avec le compte `system` (`adb-system.cmd`), sans rien modifier sur l'appareil |
+| *Les menus s'affichent, mais les vidéos sont noires* | Sur certaines box, la vidéo est envoyée directement à la télé sans passer par l'écran d'Android : aucune capture ne peut la voir. La télécommande depuis le PC fonctionne quand même |
 
 ## Fichiers créés par le launcher
 
