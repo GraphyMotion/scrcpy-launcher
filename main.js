@@ -430,20 +430,33 @@ function resume(serial) {
     launchScrcpy(s.req, s.tries + 1);
 }
 
+// Certaines box (vieux Android, ROM mal signée) refusent à adb l'accès à l'écran : le serveur scrcpy plante.
+// Si elles sont rootées, il peut tourner avec le compte « system ». Pas en root : scrcpy quitte ce compte de lui-même.
+async function needsSystem(serial) {
+    const sdk = INFOS.get(serial)?.sdk;
+    if (!sdk || sdk > 28) return false;
+    const { stdout } = await adb(['-s', serial, 'shell', 'dumpsys package com.android.shell | grep SURFACE_FLINGER'], 5000);
+    if (!stdout || /granted=true/.test(stdout)) return false;
+    return (await adb(['-s', serial, 'shell', 'su 1000 id'], 5000)).stdout.startsWith('uid=1000');
+}
+
 // req : { serial, model, opts, record }
-function launchScrcpy(req, tries = 0) {
+async function launchScrcpy(req, tries = 0) {
     const { serial, model, opts, record } = req;
     // titre et fichier vidéo avant les options de l'utilisateur : les siennes l'emportent
     const args = ['--serial', serial, '--window-title', model];
     const file = record ? mediaFile('videos', model, 'mkv') : null;   // mkv : reste lisible même coupé net
     if (file) args.push('--record', file);
     args.push(...opts);
-    log(`LAUNCH serial=${serial} opts=${args.slice(4).join(' ')}`);
+    const system = await needsSystem(serial);
+    if (sessions.has(serial)) return { status: 'launched', serial };    // lancé entre-temps
+    log(`LAUNCH serial=${serial} opts=${args.slice(4).join(' ')}${system ? ' (compte system)' : ''}`);
+    const env = system ? { ...ENV, ADB: path.join(SCRCPY_DIR, 'adb-system.cmd') } : ENV;
 
     return new Promise(resolve => {
         const started = Date.now();
         const child = spawn(SCRCPY_EXE, args,
-            { detached: true, stdio: ['ignore', 'ignore', 'pipe'], env: ENV, cwd: SCRCPY_DIR });
+            { detached: true, stdio: ['ignore', 'ignore', 'pipe'], env, cwd: SCRCPY_DIR });
         const session = { child, stopped: false };
         session.done = new Promise(r => { session.end = r; });
         let errOut = '';

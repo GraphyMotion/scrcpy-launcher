@@ -11,5 +11,6 @@
 !/index.html
 !/track.js
 !/lance.bat
+!/adb-system.cmd
 !/package.json
 !/package-lock.json

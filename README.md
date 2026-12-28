@@ -86,6 +86,7 @@ Cliquer sur **Lancer** dans la liste, ou sur l'appareil pour voir et changer ses
 | L'appareil reste grisé « hors ligne » | Il est réinitialisé automatiquement ; sinon cliquer dessus |
 | La fenêtre scrcpy ne s'ouvre pas | Le message d'erreur de scrcpy s'affiche dans **Activité** et dans le **Journal complet** |
 | *la capture d'écran a planté sur l'appareil* | Le serveur scrcpy ne fonctionne pas sur cette version d'Android : essayer une autre version de scrcpy |
+| *cet appareil refuse à adb l'accès à son écran* | Android d'une box mal configuré par son fabricant. Si la box est rootée, le launcher le contourne tout seul en lançant le serveur scrcpy avec le compte `system` (`adb-system.cmd`), sans rien modifier sur l'appareil |
 
 ## Fichiers créés par le launcher
 

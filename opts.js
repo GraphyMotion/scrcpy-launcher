@@ -41,6 +41,7 @@ const serverCrashed = stderr => /\[server\] ERROR: Exception/.test(stderr);
 function exitMessage(code, stderr) {
     const lines  = stderr.split(/\r?\n/).map(l => l.trim()).filter(l => l && !/file pushed/.test(l));
     const errors = lines.filter(l => l.startsWith('ERROR')).map(l => l.replace(/^ERROR:\s*/, ''));
+    if (/displayToken must not be null/.test(stderr)) return 'cet appareil refuse à adb l\'accès à son écran, et il n\'est pas rooté pour contourner';
     if (serverCrashed(stderr)) return 'la capture d\'écran a planté sur l\'appareil (sa version d\'Android est peut-être mal prise en charge par cette version de scrcpy)';
     if (errors.length) return errors.join('\n');
     if (code === 0xC0000005) return 'scrcpy a planté — relance la session';
