@@ -6,6 +6,7 @@
 !/LICENSE
 !/main.js
 !/renderer.js
+!/opts.js
 !/preload.js
 !/index.html
 !/track.js

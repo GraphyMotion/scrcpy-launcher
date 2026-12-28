@@ -14,11 +14,17 @@ function parseFrames(buf) {
     return { frames, rest: buf };
 }
 
+// "192.168.1.50:5555" = adb Wi-Fi ; "adb-XXXX._adb-tls-connect._tcp" = « Débogage sans fil » d'Android 11+
+function typeOf(serial) {
+    if (/:\d+$|\._tcp\.?$/.test(serial)) return 'Wi-Fi';
+    return serial.startsWith('emulator-') ? 'Émulateur' : 'USB';
+}
+
 function parseTrack(payload) {
     return payload.split('\n').map(l => l.split('\t')).filter(p => p[0]).map(([serial, state]) => ({
         serial,
         state: (state || '').trim(),
-        type:  /^\d+\.\d+\.\d+\.\d+:/.test(serial) ? 'Wi-Fi' : 'USB',
+        type:  typeOf(serial),
     }));
 }
 
@@ -66,6 +72,8 @@ if (require.main === module) {
     ]);
     assert.deepStrictEqual(parseTrack(p2)[0].state, 'unauthorized');
     assert.deepStrictEqual(parseTrack(''), []);
+    assert.strictEqual(parseTrack('adb-R58M12ABCDE-aB3dE6._adb-tls-connect._tcp\tdevice')[0].type, 'Wi-Fi');
+    assert.strictEqual(parseTrack('emulator-5554\tdevice')[0].type, 'Émulateur');
 
     console.log('track.js : OK');
 }

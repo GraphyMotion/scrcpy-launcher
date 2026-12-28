@@ -3,125 +3,136 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Scrcpy 4.0 — Device Launcher</title>
+    <title>scrcpy launcher</title>
     <style>
         :root {
+            color-scheme: dark;
             --bg: #0f1117; --bg2: #161b22; --bg3: #1c2333;
-            --border: #30363d; --text: #e6edf3; --text2: #8b949e;
-            --accent: #58a6ff; --green: #3fb950; --red: #f85149;
-            --yellow: #d29922; --wifi: #58a6ff; --usb: #3fb950;
+            --border: #30363d; --text: #e6edf3; --text2: #9aa4af;
+            --accent: #58a6ff; --green: #3fb950; --red: #f85149; --yellow: #d29922;
         }
         * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
-        .header { display: flex; align-items: center; justify-content: space-between; padding: 10px 20px; background: var(--bg2); border-bottom: 1px solid var(--border); -webkit-app-region: drag; flex-shrink: 0; }
-        .header-left { display: flex; align-items: center; gap: 12px; }
-        .app-icon { width: 36px; height: 36px; background: linear-gradient(135deg, #58a6ff, #3fb950); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
-        .app-title { font-size: 16px; font-weight: 600; }
-        .app-sub { font-size: 11px; color: var(--text2); }
-        .header-right { display: flex; gap: 8px; -webkit-app-region: no-drag; }
-        .btn { padding: 6px 14px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg3); color: var(--text); cursor: pointer; font-size: 13px; transition: all 0.15s; }
-        .btn:hover { background: var(--border); }
+        [hidden] { display: none !important; }
+        body { font-family: 'Segoe UI', sans-serif; font-size: 13px; background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+        button, select, input { font: inherit; }
+        :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+        .header { display: flex; align-items: center; gap: 8px; padding: 10px 16px; background: var(--bg2); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+        .app-title { font-size: 15px; font-weight: 600; }
+        #app-sub { color: var(--text2); font-size: 12px; }
+        .spacer { flex: 1; }
+
+        .btn { padding: 6px 14px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg3); color: var(--text); cursor: pointer; white-space: nowrap; }
+        .btn:hover:not(:disabled) { background: var(--border); }
         .btn:disabled { opacity: 0.4; cursor: not-allowed; }
-        .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-        .btn-primary:hover { background: #79b8ff; }
-        .btn-success { background: var(--green); border-color: var(--green); color: #fff; font-size: 15px; padding: 10px; width: 100%; }
-        .btn-success:hover { background: #56d364; }
-        .btn-success:disabled { opacity: 0.4; cursor: not-allowed; }
-        .btn-danger { background: transparent; border: none; color: var(--red); cursor: pointer; font-size: 14px; padding: 2px 6px; }
-        .btn-sm { padding: 3px 8px; font-size: 12px; }
-        .btn-warning { background: var(--yellow); border-color: var(--yellow); color: #000; }
-        .btn-warning:hover { background: #e3b341; }
-        .main { display: flex; flex: 1; overflow: hidden; }
-        .left-panel { flex: 1; display: flex; flex-direction: column; overflow: hidden; border-right: 1px solid var(--border); }
-        .right-panel { width: 340px; flex-shrink: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
-        .section-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: var(--bg2); border-bottom: 1px solid var(--border); flex-shrink: 0; }
-        .section-title { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text2); display: flex; align-items: center; gap: 6px; }
-        .device-list { flex: 1; overflow-y: auto; padding: 8px; }
-        .device-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; transition: all 0.15s; margin-bottom: 4px; }
-        .device-item:hover { background: var(--bg3); border-color: var(--border); }
-        .device-item.selected { background: rgba(88,166,255,0.1); border-color: var(--accent); }
-        .device-icon { width: 36px; height: 36px; border-radius: 8px; background: var(--bg3); display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
-        .device-info { flex: 1; min-width: 0; }
-        .device-model { font-weight: 500; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .device-serial { font-size: 11px; color: var(--text2); font-family: monospace; }
-        .device-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-        .badge { display: flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 500; }
-        .badge-wifi { background: rgba(88,166,255,0.15); color: var(--wifi); }
-        .badge-usb  { background: rgba(63,185,80,0.15);  color: var(--usb); }
-        .badge-dot  { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-        .status-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
-        .dot-green { background: var(--green); box-shadow: 0 0 6px var(--green); }
-        .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: var(--text2); text-align: center; gap: 8px; }
-        .empty-state .icon { font-size: 48px; opacity: 0.4; }
-        .empty-state h3 { font-size: 14px; }
-        .empty-state p { font-size: 12px; line-height: 1.6; }
-        .terminal-section { flex-shrink: 0; height: 130px; border-top: 1px solid var(--border); display: flex; flex-direction: column; }
-        .terminal-header { display: flex; align-items: center; justify-content: space-between; padding: 6px 12px; background: var(--bg2); border-bottom: 1px solid var(--border); }
-        .terminal { flex: 1; overflow-y: auto; padding: 8px 12px; font-family: monospace; font-size: 12px; background: var(--bg); }
-        .terminal .line-info  { color: var(--accent); }
-        .terminal .line-ok    { color: var(--green); }
-        .terminal .line-warn  { color: var(--yellow); }
-        .terminal .line-error { color: var(--red); }
-        .terminal .line-muted { color: var(--text2); }
-        .panel-section { background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; padding: 14px; }
-        .panel-section-title { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text2); margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
-        .form-group { margin-bottom: 10px; }
-        .form-label { font-size: 11px; color: var(--text2); margin-bottom: 4px; display: block; text-transform: uppercase; letter-spacing: 0.4px; }
-        .form-input { width: 100%; padding: 7px 10px; background: var(--bg3); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 13px; }
-        .form-input:focus { outline: none; border-color: var(--accent); }
-        .form-row { display: flex; gap: 8px; }
-        .form-row .form-group { flex: 1; }
-        select.form-input { cursor: pointer; }
-        .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border); }
-        .toggle-row:last-child { border-bottom: none; }
-        .toggle-label { font-size: 13px; display: flex; align-items: center; gap: 6px; }
-        .toggle { position: relative; width: 36px; height: 20px; }
-        .toggle input { opacity: 0; width: 0; height: 0; }
-        .toggle-slider { position: absolute; inset: 0; background: var(--border); border-radius: 20px; cursor: pointer; transition: 0.2s; }
-        .toggle-slider:before { content: ''; position: absolute; width: 14px; height: 14px; left: 3px; bottom: 3px; background: white; border-radius: 50%; transition: 0.2s; }
-        .toggle input:checked + .toggle-slider { background: var(--accent); }
-        .toggle input:checked + .toggle-slider:before { transform: translateX(16px); }
-        .selected-device-card { background: var(--bg3); border: 1px solid var(--border); border-radius: 6px; padding: 10px; margin-bottom: 12px; text-align: center; font-size: 12px; color: var(--text2); }
+        .btn-sm { padding: 4px 10px; font-size: 12px; }
+        .btn-primary { background: var(--accent); border-color: var(--accent); color: #06121f; font-weight: 600; }
+        .btn-primary:hover:not(:disabled) { background: #79b8ff; }
+        .btn-go { background: var(--green); border-color: var(--green); color: #04150a; font-weight: 600; }
+        .btn-go:hover:not(:disabled) { background: #56d364; }
+        .btn-stop { border-color: var(--red); color: #ff8a83; }
         .btn-link { background: none; border: none; color: var(--text2); cursor: pointer; font-size: 12px; text-decoration: underline; }
-        .btn-link:disabled { opacity: 0.4; cursor: not-allowed; }
-        #toast-container { position: fixed; bottom: 30px; right: 20px; display: flex; flex-direction: column; gap: 8px; z-index: 9999; }
-        .toast { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 8px; background: var(--bg2); border: 1px solid var(--border); font-size: 13px; box-shadow: 0 4px 12px rgba(0,0,0,0.4); opacity: 0; transform: translateX(100px); transition: all 0.2s; }
-        .toast.show { opacity: 1; transform: translateX(0); }
-        .toast.toast-success { border-color: var(--green); }
-        .toast.toast-error   { border-color: var(--red); }
-        .toast.toast-warn    { border-color: var(--yellow); }
-        .toast.toast-info    { border-color: var(--accent); }
-        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 1000; align-items: center; justify-content: center; }
-        .modal.open { display: flex; }
-        .modal-content { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 20px; width: 600px; max-height: 70vh; display: flex; flex-direction: column; gap: 12px; }
-        .modal-header { display: flex; justify-content: space-between; align-items: center; }
-        .log-content { flex: 1; overflow-y: auto; font-family: monospace; font-size: 12px; background: var(--bg); padding: 10px; border-radius: 6px; white-space: pre-wrap; color: var(--text2); }
-        .status-bar { display: flex; justify-content: space-between; align-items: center; padding: 4px 16px; background: var(--bg2); border-top: 1px solid var(--border); font-size: 11px; color: var(--text2); flex-shrink: 0; }
-        .hint { font-size: 11px; color: var(--yellow); margin-top: 6px; }
-        .options-panel-disabled { opacity: 0.4; pointer-events: none; }
-        .profile-saved-badge { display: inline-block; font-size: 10px; color: var(--green); margin-left: 6px; }
-        .btn-promote { background: rgba(88,166,255,0.15); border: 1px solid var(--accent); color: var(--accent); padding: 3px 8px; border-radius: 6px; font-size: 11px; cursor: pointer; transition: all 0.15s; white-space: nowrap; }
-        .btn-promote:hover { background: rgba(88,166,255,0.3); }
-        .btn-promote:disabled { opacity: 0.4; cursor: not-allowed; }
+        .btn-link:hover { color: var(--text); }
+        #new-version { color: var(--yellow); }
+
+        .main { display: flex; flex: 1; overflow: hidden; }
+        .left-panel { flex: 1; min-width: 0; display: flex; flex-direction: column; border-right: 1px solid var(--border); }
+        .right-panel { width: 340px; flex-shrink: 0; display: flex; flex-direction: column; background: var(--bg2); }
+        .section-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; flex-shrink: 0; color: var(--text2); }
+        .section-title { font-size: 13px; font-weight: 600; color: var(--text); }
+
+        .device-list { flex: 1; overflow-y: auto; padding: 0 8px 8px; }
+        .device-item { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; margin-bottom: 4px; }
+        .device-item:hover { background: var(--bg3); }
+        .device-item.selected { background: rgba(88,166,255,0.1); border-color: var(--accent); }
+        .device-item.not-ready .device-model { color: var(--text2); }
+        .device-info { flex: 1; min-width: 0; }
+        .device-model { font-weight: 600; font-size: 14px; }
+        .device-model, .device-detail { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .device-detail { font-size: 12px; color: var(--text2); margin-top: 2px; }
+        .status-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; background: var(--yellow); }
+        .status-dot.ready { background: var(--green); }
+        .status-dot.running { background: var(--accent); outline: 3px solid rgba(88,166,255,0.25); }
+        .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: var(--text2); text-align: center; gap: 8px; line-height: 1.6; }
+        .empty-state h3 { font-size: 14px; color: var(--text); }
+
+        #known { border-top: 1px solid var(--border); flex-shrink: 0; }
+        summary { cursor: pointer; color: var(--text2); }
+        #known summary { padding: 9px 16px; }
+        #known-list { max-height: 150px; overflow-y: auto; padding: 0 16px 8px; }
+        .known-item { display: flex; align-items: center; justify-content: space-between; }
+        .known-connect { flex: 1; text-align: left; background: none; border: none; color: var(--text); padding: 5px 0; cursor: pointer; }
+        .known-connect:hover { color: var(--accent); }
+        .known-connect span { color: var(--text2); font-size: 12px; margin-left: 6px; }
+
+        .terminal-section { flex-shrink: 0; height: 130px; border-top: 1px solid var(--border); display: flex; flex-direction: column; }
+        .terminal-section .section-header { padding: 6px 16px; }
+        .terminal { flex: 1; overflow-y: auto; padding: 0 16px 8px; font-family: Consolas, monospace; font-size: 12px; line-height: 1.5; color: var(--text2); user-select: text; overflow-wrap: anywhere; }
+        .line-ok { color: var(--green); }
+        .line-warn { color: var(--yellow); }
+        .line-error { color: #ff8a83; }
+
+        #panel { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+        .panel-head { padding: 14px 16px 10px; }
+        #panel-title { font-size: 16px; overflow-wrap: anywhere; }
+        #panel-sub { color: var(--text2); font-size: 12px; margin-top: 2px; }
+        .quick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+        #options { flex: 1; overflow-y: auto; padding: 4px 16px 12px; border-top: 1px solid var(--border); }
+        .panel-foot { padding: 12px 16px; border-top: 1px solid var(--border); display: flex; gap: 8px; }
+        .panel-foot .btn { padding: 10px; }
+        #btn-launch { flex: 1; font-size: 14px; }
+
+        .form-group { margin-top: 10px; }
+        .form-label { font-size: 12px; color: var(--text2); margin-bottom: 4px; display: block; }
+        .form-input { width: 100%; padding: 7px 10px; background: var(--bg3); border: 1px solid var(--border); border-radius: 6px; color: var(--text); }
+        .form-input:disabled { opacity: 0.5; }
+        .form-row { display: flex; gap: 8px; align-items: flex-end; }
+        .form-row > .form-group { flex: 1; min-width: 0; }
+        .hint { font-size: 12px; color: var(--text2); margin-top: 4px; line-height: 1.5; }
+        #audio-hint { color: var(--yellow); }
+        .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; cursor: pointer; border-bottom: 1px solid var(--border); }
+        .toggles { margin: 10px 0; }
+        .toggle-row small { display: block; color: var(--text2); font-size: 11px; }
+        .toggle-row input { appearance: none; width: 36px; height: 20px; border-radius: 20px; background: #484f58; cursor: pointer; position: relative; flex-shrink: 0; transition: background 0.15s; }
+        .toggle-row input::before { content: ''; position: absolute; width: 14px; height: 14px; left: 3px; top: 3px; background: white; border-radius: 50%; transition: transform 0.15s; }
+        .toggle-row input:checked { background: var(--accent); }
+        .toggle-row input:checked::before { transform: translateX(16px); }
+        .saved-note { display: flex; justify-content: space-between; gap: 8px; margin-top: 12px; }
+
+        dialog { margin: auto; background: var(--bg2); color: var(--text); border: 1px solid var(--border); border-radius: 10px; width: 520px; max-width: calc(100vw - 40px); max-height: 85vh; }
+        dialog::backdrop { background: rgba(0,0,0,0.6); }
+        .dlg-body { padding: 20px; }
+        .dlg-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+        .dlg-head h2 { font-size: 16px; flex: 1; }
+        .way { padding: 14px 0; border-top: 1px solid var(--border); }
+        .way h3 { font-size: 14px; }
+        .way .form-row { margin-top: 8px; }
+        #dlg-logs { width: 760px; }
+        .log-content { height: 55vh; overflow-y: auto; font-family: Consolas, monospace; font-size: 12px; line-height: 1.5; background: var(--bg); padding: 10px; border-radius: 6px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text2); user-select: text; }
+
+        #toast-container { position: fixed; bottom: 20px; left: 20px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; z-index: 9999; }
+        .toast { max-width: 420px; padding: 10px 16px; border-radius: 8px; background: var(--bg3); color: var(--text); border: 1px solid var(--border); text-align: left; box-shadow: 0 4px 12px rgba(0,0,0,0.4); opacity: 0; transform: translateY(12px); transition: opacity 0.2s, transform 0.2s; }
+        button.toast { cursor: pointer; }
+        .toast.show { opacity: 1; transform: none; }
+        .toast-success { border-color: var(--green); }
+        .toast-error   { border-color: var(--red); }
+        .toast-warn    { border-color: var(--yellow); }
+        .toast-info    { border-color: var(--accent); }
     </style>
 </head>
 <body>
 
 <!-- HEADER -->
 <div class="header">
-    <div class="header-left">
-        <div class="app-icon">📱</div>
-        <div>
-            <div class="app-title">Device Launcher</div>
-            <div class="app-sub">Scrcpy 4.0</div>
-        </div>
+    <div>
+        <div class="app-title">scrcpy launcher</div>
+        <div><span id="app-sub">&nbsp;</span> <button class="btn-link" id="new-version" hidden></button></div>
     </div>
-    <div class="header-right">
-        <button class="btn" id="btn-logs">📝 Logs</button>
-        <button class="btn" id="btn-disconnect-all">🔌 Tout déconnecter</button>
-        <button class="btn" id="btn-scan-subnet">🌐 Scan réseau</button>
-        <button class="btn btn-primary" id="btn-scan">🔍 Scanner</button>
-    </div>
+    <span class="spacer"></span>
+    <button class="btn" id="btn-logs">Journal</button>
+    <button class="btn" id="btn-disconnect-all">Tout déconnecter</button>
+    <button class="btn" id="btn-scan" title="Reconnecte tout de suite les appareils connus">Actualiser</button>
+    <button class="btn btn-primary" id="btn-add">Ajouter un appareil</button>
 </div>
 
 <!-- MAIN -->
@@ -129,138 +140,146 @@
     <!-- LEFT -->
     <div class="left-panel">
         <div class="section-header">
-            <span class="section-title">📱 Appareils détectés</span>
-            <span id="device-count" style="font-size:12px;color:var(--text2)">0 appareil(s)</span>
+            <span class="section-title">Appareils</span>
+            <span id="device-count"></span>
         </div>
         <div class="device-list" id="device-list">
-            <div class="empty-state">
-                <div class="icon">🔍</div>
-                <h3>Recherche des appareils…</h3>
-            </div>
+            <div class="empty-state"><h3>Recherche des appareils…</h3></div>
         </div>
-        <!-- TERMINAL -->
+        <details id="known" hidden>
+            <summary>Connus, éteints ou hors réseau (<span id="known-count"></span>)</summary>
+            <div id="known-list"></div>
+        </details>
         <div class="terminal-section">
-            <div class="terminal-header">
-                <span class="section-title">⚡ Sortie ADB</span>
-                <button class="btn btn-sm" id="btn-clear-log">Effacer</button>
+            <div class="section-header">
+                <span class="section-title">Activité</span>
+                <button class="btn-link" id="btn-clear-log">Effacer</button>
             </div>
-            <div class="terminal" id="terminal">
-                <span class="line-muted">Prêt. Lance un scan ou connecte un appareil.</span>
-            </div>
+            <div class="terminal" id="terminal" aria-live="polite"></div>
         </div>
     </div>
 
     <!-- RIGHT -->
     <div class="right-panel">
-        <!-- WIFI -->
-        <div class="panel-section">
-            <div class="panel-section-title">📡 Connexion Wi-Fi</div>
-            <div class="form-group">
-                <label class="form-label">Adresse IP</label>
-                <input class="form-input" id="wifi-ip" type="text" placeholder="192.168.1.x ou 192.168.1.x:5555">
-            </div>
-            <div class="form-group">
-                <label class="form-label">Port</label>
-                <input class="form-input" id="wifi-port" type="text" value="5555">
-            </div>
-            <button class="btn btn-primary" id="btn-connect" style="width:100%">🔗 Connecter</button>
-            <p class="hint">💡 Câble USB branché ? Clique <strong>📶 Wi-Fi</strong> sur l'appareil dans la liste pour passer en sans-fil.</p>
-        </div>
+        <div class="empty-state" id="panel-empty"><p>Choisis un appareil<br>pour voir ses réglages.</p></div>
 
-        <!-- OPTIONS SCRCPY -->
-        <div class="panel-section" id="options-panel">
-            <div class="panel-section-title">
-                <span id="panel-title">⚙️ Options — Sélectionne un appareil</span>
-            </div>
-            <div class="selected-device-card" id="selected-device-info">Sélectionne un appareil dans la liste</div>
-
-            <div class="form-row">
-                <div class="form-group">
-                    <label class="form-label">Résolution max</label>
-                    <select class="form-input" id="opt-maxsize">
-                        <option value="">Auto</option>
-                        <option value="1920">1920</option>
-                        <option value="1280">1280</option>
-                        <option value="720">720</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Bitrate</label>
-                    <select class="form-input" id="opt-bitrate">
-                        <option value="">Auto</option>
-                        <option value="16">16 Mbps</option>
-                        <option value="8">8 Mbps</option>
-                        <option value="4">4 Mbps</option>
-                        <option value="2">2 Mbps</option>
-                    </select>
+        <div id="panel" hidden>
+            <div class="panel-head">
+                <h2 id="panel-title"></h2>
+                <div id="panel-sub"></div>
+                <div class="quick">
+                    <button class="btn btn-sm" id="btn-screenshot" title="Capture d'écran, copiée et enregistrée dans Images\scrcpy">Capture</button>
+                    <button class="btn btn-sm" id="btn-install">Installer un APK</button>
+                    <button class="btn btn-sm" id="btn-disconnect">Déconnecter</button>
                 </div>
             </div>
 
-            <div class="form-group">
-                <label class="form-label">🔊 Son</label>
-                <select class="form-input" id="opt-audio">
-                    <option value="">Sur le PC (appareil muet)</option>
-                    <option value="dup">Sur le PC et l'appareil (Android 13+)</option>
-                    <option value="device">Sur l'appareil seulement</option>
-                </select>
+            <div id="options">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="opt-maxsize">Résolution max</label>
+                        <select class="form-input" id="opt-maxsize">
+                            <option value="">Auto</option>
+                            <option value="1920">1920</option>
+                            <option value="1280">1280</option>
+                            <option value="720">720</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="opt-bitrate">Débit vidéo</label>
+                        <select class="form-input" id="opt-bitrate">
+                            <option value="">Auto</option>
+                            <option value="16">16 Mbps</option>
+                            <option value="8">8 Mbps</option>
+                            <option value="4">4 Mbps</option>
+                            <option value="2">2 Mbps</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="opt-audio">Son</label>
+                    <select class="form-input" id="opt-audio">
+                        <option value="">Sur le PC (appareil muet)</option>
+                        <option value="dup">Sur le PC et l'appareil</option>
+                        <option value="device">Sur l'appareil seulement</option>
+                    </select>
+                    <p class="hint" id="audio-hint"></p>
+                </div>
+
+                <div class="toggles">
+                    <label class="toggle-row"><span>Plein écran</span><input type="checkbox" id="opt-fullscreen"></label>
+                    <label class="toggle-row"><span>Garder l'appareil éveillé</span><input type="checkbox" id="opt-stay-awake"></label>
+                    <label class="toggle-row"><span>Éteindre l'écran de l'appareil<small>L'image continue sur le PC</small></span><input type="checkbox" id="opt-screen-off"></label>
+                    <label class="toggle-row"><span>Affichage virtuel<small>Un second écran, indépendant de celui de l'appareil</small></span><input type="checkbox" id="opt-new-display"></label>
+                    <label class="toggle-row"><span>Enregistrer la session<small>Dans Vidéos\scrcpy, pour ce lancement seulement</small></span><input type="checkbox" id="opt-record"></label>
+                </div>
+
+                <details id="advanced">
+                    <summary>Avancé</summary>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label" for="opt-display">Écran à afficher</label>
+                            <select class="form-input" id="opt-display"></select>
+                        </div>
+                        <button class="btn" id="btn-displays">Détecter</button>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="opt-extra">Options scrcpy supplémentaires</label>
+                        <input class="form-input" id="opt-extra" type="text" spellcheck="false" placeholder='--window-title "Ma TV"'>
+                    </div>
+                </details>
+
+                <p class="hint saved-note"><span>Réglages retenus automatiquement.</span>
+                    <button class="btn-link" id="btn-reset" hidden>Réinitialiser</button></p>
             </div>
 
-            <div class="form-group">
-                <label class="form-label">Display ID</label>
-                <input class="form-input" id="opt-display" type="text" placeholder="0 (défaut)">
-            </div>
-
-            <div class="form-group">
-                <label class="form-label">Args supplémentaires</label>
-                <input class="form-input" id="opt-extra" type="text" placeholder="ex: --turn-screen-off">
-            </div>
-
-            <div class="toggle-row">
-                <span class="toggle-label">🖥️ Plein écran</span>
-                <label class="toggle"><input type="checkbox" id="opt-fullscreen"><span class="toggle-slider"></span></label>
-            </div>
-            <div class="toggle-row">
-                <span class="toggle-label">☀️ Garder actif</span>
-                <label class="toggle"><input type="checkbox" id="opt-stay-awake" checked><span class="toggle-slider"></span></label>
-            </div>
-            <div class="toggle-row" style="margin-bottom:14px">
-                <span class="toggle-label">🪟 Affichage virtuel</span>
-                <label class="toggle"><input type="checkbox" id="opt-new-display"><span class="toggle-slider"></span></label>
-            </div>
-
-            <button class="btn btn-success" id="btn-launch">▶ Lancer Scrcpy</button>
-            <br><br>
-            <div style="display:flex;gap:8px;align-items:center">
-                <button class="btn btn-sm btn-warning" id="btn-save-profile" style="flex:1">💾 Sauvegarder profil</button>
-                <button class="btn-link" id="btn-displays">ℹ️ Écrans</button>
+            <div class="panel-foot">
+                <button class="btn btn-go" id="btn-launch">Lancer</button>
+                <button class="btn btn-stop" id="btn-stop" hidden>Arrêter</button>
             </div>
         </div>
     </div>
 </div>
 
-<!-- STATUS BAR -->
-<div class="status-bar">
-    <span id="status-bar">Prêt.</span>
-    <span>scrcpy 4.0 — Electron App</span>
-</div>
+<div id="toast-container" role="status"></div>
 
-<!-- TOAST -->
-<div id="toast-container"></div>
-
-<!-- MODAL LOGS -->
-<div class="modal" id="modal-logs">
-    <div class="modal-content">
-        <div class="modal-header">
-            <strong>📝 Logs de session</strong>
-            <div style="display:flex;gap:8px">
-                <button class="btn btn-sm" id="btn-clear-logs-modal">Effacer</button>
-                <button class="btn btn-sm" id="btn-close-modal">✕ Fermer</button>
-            </div>
-        </div>
-        <div class="log-content" id="log-content"></div>
+<!-- AJOUTER UN APPAREIL -->
+<dialog id="dlg-add"><div class="dlg-body">
+    <div class="dlg-head"><h2>Ajouter un appareil</h2><button class="btn btn-sm" data-close>Fermer</button></div>
+    <div class="way">
+        <h3>Avec un câble USB</h3>
+        <p class="hint">Active le débogage USB, branche l'appareil et accepte la demande affichée sur son écran. Il apparaît dans la liste : clique sur « Passer en Wi-Fi » pour te passer du câble.</p>
     </div>
-</div>
+    <div class="way">
+        <h3>Déjà sur le réseau</h3>
+        <p class="hint">Pour une box Android TV, ou un appareil déjà passé en Wi-Fi.</p>
+        <div class="form-row"><button class="btn" id="btn-scan-subnet">Chercher sur le réseau</button></div>
+        <form class="form-row" id="form-connect">
+            <input class="form-input" id="wifi-ip" required pattern="\s*\d+\.\d+\.\d+\.\d+(:\d+)?\s*" title="Exemple : 192.168.1.50 ou 192.168.1.50:5555" placeholder="ou son adresse IP : 192.168.1.50" aria-label="Adresse IP">
+            <button class="btn">Connecter</button>
+        </form>
+    </div>
+    <div class="way">
+        <h3>Sans câble, avec un code (Android 11 et plus)</h3>
+        <p class="hint">Sur l'appareil : Options pour les développeurs → Débogage sans fil → Associer l'appareil avec un code. Recopie l'adresse et le code affichés.</p>
+        <form class="form-row" id="form-pair">
+            <input class="form-input" id="pair-addr" required pattern="\s*\d+\.\d+\.\d+\.\d+:\d+\s*" title="Adresse IP et port, exemple : 192.168.1.50:41234" placeholder="192.168.1.50:41234" aria-label="Adresse et port d'association">
+            <input class="form-input" id="pair-code" required pattern="\s*\d{6}\s*" title="Les 6 chiffres affichés sur l'appareil" placeholder="Code à 6 chiffres" aria-label="Code d'association">
+            <button class="btn">Associer</button>
+        </form>
+    </div>
+</div></dialog>
 
+<!-- JOURNAL -->
+<dialog id="dlg-logs"><div class="dlg-body">
+    <div class="dlg-head"><h2>Journal</h2>
+        <button class="btn btn-sm" id="btn-clear-logs-modal">Effacer</button>
+        <button class="btn btn-sm" data-close>Fermer</button></div>
+    <div class="log-content" id="log-content"></div>
+</div></dialog>
+
+<script src="opts.js"></script>
 <script src="renderer.js"></script>
 </body>
 </html>

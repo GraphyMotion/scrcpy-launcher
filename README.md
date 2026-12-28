@@ -8,14 +8,16 @@ scrcpy s'utilise normalement en ligne de commande. Ce launcher évite de taper d
 
 ## Fonctionnalités
 
-- **Liste des appareils en direct** : un appareil branché, débranché ou qui change d'état apparaît dans la liste immédiatement, sans bouton à cliquer.
-- **Passage USB → Wi-Fi en un clic** : branche l'appareil une fois en USB, clique sur 📶 Wi-Fi, puis débranche le câble.
-- **Scan du réseau** : cherche les appareils Android qui acceptent ADB sur le réseau du PC (quel que soit ce réseau), en moins d'une seconde.
-- **Reconnexion automatique** : les appareils déjà connectés une fois sont reconnectés dès qu'ils se rallument (vérification toutes les 15 s).
-- **Relance automatique** : si un appareil décroche pendant une session (Wi-Fi instable), scrcpy se relance tout seul quand il revient dans les 3 minutes.
-- **Profils par modèle** : résolution, débit vidéo, plein écran, écran virtuel, son… enregistrés par modèle d'appareil, donc conservés même si son adresse IP change.
+- **Liste des appareils en direct** : un appareil branché, débranché ou qui change d'état apparaît immédiatement, avec sa version d'Android.
+- **Lancement en un clic** depuis la liste, avec les réglages de cet appareil.
+- **Réglages retenus automatiquement** par modèle : résolution, débit vidéo, son, plein écran, écran virtuel… conservés même si l'adresse IP change.
+- **Changement de réglages en cours de session** : « Relancer avec ces réglages » rouvre scrcpy avec le nouveau son, la nouvelle résolution, etc.
+- **Trois façons d'ajouter un appareil** : câble USB puis passage en Wi-Fi en un clic, recherche sur le réseau, ou code d'association (« Débogage sans fil » d'Android 11+, sans câble).
+- **Reconnexion automatique** des appareils connus dès qu'ils se rallument (vérification toutes les 15 s).
+- **Relance automatique** : si un appareil décroche pendant une session, scrcpy repart quand il revient dans les 3 minutes.
 - **Choix du son** : sur le PC, sur l'appareil, ou sur les deux en même temps.
-- **Journal** : chaque connexion, session et erreur est affichée dans le terminal intégré et enregistrée dans `sessions.log`.
+- **Capture d'écran** (fichier et presse-papiers), **enregistrement vidéo** de la session, **installation d'APK**.
+- **Journal** des connexions, sessions et erreurs dans `sessions.log`.
 
 ## Prérequis
 
@@ -37,57 +39,53 @@ scrcpy s'utilise normalement en ligne de commande. Ce launcher évite de taper d
 
 ## Utilisation
 
-### Connecter un appareil pour la première fois
+### Ajouter un appareil
 
-**En USB, puis en Wi-Fi (le plus simple)**
-1. Brancher l'appareil au PC en USB.
-2. Accepter la fenêtre « Autoriser le débogage USB ? » sur l'appareil (cocher « Toujours autoriser »).
-3. L'appareil apparaît dans la liste. Cliquer sur **📶 Wi-Fi** à côté de lui.
-4. Quand il apparaît avec son adresse IP, le câble peut être débranché.
+Le bouton **Ajouter un appareil** propose trois méthodes.
 
-**Directement en Wi-Fi**
-Si l'appareil accepte déjà ADB sur le port 5555 (cas de beaucoup de box Android TV), taper son adresse IP dans le champ de connexion (`192.168.1.50` ou `192.168.1.50:5555`), ou cliquer sur **Scan réseau**.
+**Avec un câble USB**
+1. Brancher l'appareil et accepter la fenêtre « Autoriser le débogage USB ? » (cocher « Toujours autoriser »).
+2. Il apparaît dans la liste. Cliquer sur **Passer en Wi-Fi**.
+3. Quand il apparaît avec son adresse IP, le câble peut être débranché.
 
-> Le « Débogage sans fil » d'Android 11+ (appairage par code, port aléatoire) n'est pas géré. Passer par l'USB une fois, comme ci-dessus.
+**Déjà sur le réseau** (box Android TV, ou appareil déjà passé en Wi-Fi) : **Chercher sur le réseau**, ou saisir son adresse IP.
 
-Une fois connecté, l'appareil est mémorisé et reconnecté automatiquement les fois suivantes.
+**Sans câble, avec un code** (Android 11 et plus) : sur l'appareil, *Options pour les développeurs → Débogage sans fil → Associer l'appareil avec un code*, puis recopier l'adresse et le code. Ce mode change de port à chaque activation : cliquer ensuite sur **Passer en Wi-Fi** pour que l'appareil soit retrouvé automatiquement.
 
 ### Lancer une session
 
-1. Cliquer sur un appareil dans la liste.
-2. Régler les options (voir ci-dessous) puis cliquer sur **▶ Lancer Scrcpy**.
-3. **💾 Sauvegarder profil** garde ces réglages pour ce modèle d'appareil.
+Cliquer sur **Lancer** dans la liste, ou sur l'appareil pour voir et changer ses réglages d'abord. Tout changement est retenu pour ce modèle ; **Réinitialiser** revient aux réglages par défaut.
 
-### Options
+### Réglages
 
-| Option | Effet |
+| Réglage | Effet |
 |---|---|
 | Résolution max | Limite la taille de l'image (utile en Wi-Fi lent) |
-| Bitrate | Qualité vidéo ; baisser si l'image saccade |
-| 🔊 Son | **Sur le PC** : le son passe sur le PC et l'appareil devient muet (comportement normal de scrcpy).<br>**Sur le PC et l'appareil** : le son sort des deux côtés (Android 13 ou plus ; certaines applis refusent d'envoyer leur son au PC).<br>**Sur l'appareil seulement** : rien sur le PC. |
-| Display ID | Afficher un autre écran de l'appareil (liste avec **ℹ️ Écrans**) |
-| Args supplémentaires | Toute autre [option de scrcpy](https://github.com/Genymobile/scrcpy#user-documentation), séparées par des espaces |
+| Débit vidéo | Qualité de l'image ; baisser si elle saccade |
+| Son | **Sur le PC** : l'appareil devient muet (comportement normal de scrcpy).<br>**Sur le PC et l'appareil** : Android 13 ou plus ; certaines applis refusent d'envoyer leur son au PC.<br>**Sur l'appareil seulement** : rien sur le PC. |
 | Plein écran | Ouvre la fenêtre en plein écran |
-| Garder actif | Empêche l'écran de l'appareil de s'éteindre pendant la session |
-| Affichage virtuel | Crée un second écran sur l'appareil, redimensionnable avec la fenêtre (mode bureau, DeX…) |
+| Garder l'appareil éveillé | Empêche sa mise en veille pendant la session |
+| Éteindre l'écran de l'appareil | L'image continue sur le PC |
+| Affichage virtuel | Crée un second écran, redimensionnable avec la fenêtre |
+| Enregistrer la session | Vidéo `.mkv` dans `Vidéos\scrcpy`, pour un seul lancement |
+| Avancé → Écran à afficher | Pour les appareils qui en ont plusieurs (**Détecter**) |
+| Avancé → Options supplémentaires | Toute autre [option de scrcpy](https://github.com/Genymobile/scrcpy#user-documentation) ; guillemets acceptés |
 
-Le son se choisit au lancement : scrcpy ne permet pas de le changer pendant une session. Pour changer, fermer la fenêtre et relancer.
+### Autres boutons
 
-### Boutons
-
-- **Scanner** : reconnecte tout de suite les appareils déjà connus.
-- **Scan réseau** : cherche de nouveaux appareils sur le réseau local.
-- **Tout déconnecter** : coupe toutes les connexions Wi-Fi et met en pause la reconnexion automatique (jusqu'au prochain Scanner).
-- Cliquer sur un appareil **grisé** (hors ligne) tente de le reconnecter.
+- **Actualiser** : reconnecte tout de suite les appareils connus.
+- **Tout déconnecter** : coupe les connexions Wi-Fi et met la reconnexion automatique en pause, jusqu'à Actualiser.
+- **Connus, éteints ou hors réseau** : cliquer sur un nom pour essayer de le connecter, **Oublier** pour le retirer.
 
 ## Dépannage
 
 | Message | Solution |
 |---|---|
-| *accepte la demande d'autorisation sur l'appareil* | Regarder l'écran de l'appareil et accepter le débogage USB |
-| *aucune réponse (appareil éteint ou ADB Wi-Fi désactivé)* | Allumer l'appareil, vérifier qu'il est sur le même réseau, ou refaire le passage USB → Wi-Fi (le mode Wi-Fi d'ADB se désactive souvent au redémarrage du téléphone) |
+| *Accepte la demande d'autorisation sur l'appareil* | Regarder l'écran de l'appareil et accepter le débogage USB |
+| *ne répond pas — appareil éteint ou ADB Wi-Fi désactivé* | Allumer l'appareil, vérifier qu'il est sur le même réseau, ou refaire le passage USB → Wi-Fi (le mode Wi-Fi d'ADB se désactive souvent au redémarrage du téléphone) |
 | L'appareil reste grisé « hors ligne » | Il est réinitialisé automatiquement ; sinon cliquer dessus |
-| La fenêtre scrcpy ne s'ouvre pas | Le message d'erreur de scrcpy s'affiche dans le terminal intégré et dans `sessions.log` |
+| La fenêtre scrcpy ne s'ouvre pas | Le message d'erreur de scrcpy s'affiche dans **Activité** et dans le **Journal** |
+| *la capture d'écran a planté sur l'appareil* | Le serveur scrcpy ne fonctionne pas sur cette version d'Android : essayer une autre version de scrcpy |
 
 ## Fichiers créés par le launcher
 
@@ -100,7 +98,8 @@ Ces fichiers restent sur ton PC et ne sont pas dans ce dépôt :
 ## Fonctionnement technique
 
 - **Electron** : `main.js` (processus principal : ADB, scrcpy, fichiers), `renderer.js` + `index.html` (interface), `preload.js` (pont entre les deux).
-- La liste des appareils vient du flux **`host:track-devices`** du serveur ADB (port 5037) : ADB envoie chaque changement, aucun sondage en boucle. Le décodage de ce flux est dans `track.js`, avec un auto-test : `node track.js`.
+- La liste des appareils vient du flux **`host:track-devices`** du serveur ADB (port 5037) : ADB envoie chaque changement, aucun sondage en boucle. Le décodage de ce flux est dans `track.js`, avec un auto-test : `node track.js`. Les options passées à scrcpy sont construites dans `opts.js` (`node opts.js`).
+- Au démarrage, une seule requête externe : la dernière version de scrcpy sur l'API GitHub, pour signaler une mise à jour.
 - Avant chaque `adb connect`, une **sonde TCP de 400 ms** vérifie que l'appareil répond : sans elle, `adb connect` vers une adresse éteinte bloque environ 20 secondes sous Windows.
 - scrcpy est lancé en processus détaché. Son code de sortie déclenche la relance automatique : `2` signifie « appareil déconnecté pendant la session ».
 
